@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="משחק דפדפן לבניית פארק שעשועים בסגנון RCT: בנו, נהלו והגדילו הכנסות.">
+    <meta name="theme-color" content="#4a90e2">
+    <meta name="color-scheme" content="light dark">
+    <meta property="og:title" content="בונה פארק השעשועים - RCT">
+    <meta property="og:description" content="הציבו אטרקציות, נהל כסף ואורחים, ושפרו את הדירוג!">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="he_IL">
+    <meta name="twitter:card" content="summary">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E%F0%9F%8E%A2%3C/text%3E%3C/svg%3E">
+    <title>בונה פארק שעשועים - RCT</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #4a90e2, #7b68ee);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .game-area {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 20px;
+            padding: 20px;
+        }
+        
+        .park-grid {
+            background: #90EE90;
+            border: 3px solid #228B22;
+            border-radius: 10px;
+            position: relative;
+            min-height: 500px;
+            background-image: 
+                linear-gradient(90deg, rgba(34,139,34,0.1) 1px, transparent 1px),
+                linear-gradient(0deg, rgba(34,139,34,0.1) 1px, transparent 1px);
+            background-size: 20px 20px;
+            overflow: hidden;
+        }
+        
+        .controls {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            border: 2px solid #ddd;
+        }
+        
+        .stats {
+            background: #2c3e50;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .stats h3 {
+            margin-bottom: 10px;
+            color: #3498db;
+        }
+        
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            padding: 5px;
+            background: rgba(52,152,219,0.1);
+            border-radius: 4px;
+        }
+        
+        .tools {
+            margin-bottom: 20px;
+        }
+        
+        .tool-section {
+            margin-bottom: 15px;
+        }
+        
+        .tool-section h4 {
+            color: #2c3e50;
+            margin-bottom: 8px;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 5px;
+        }
+        
+        .tool-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        
+        .tool-btn {
+            padding: 10px 8px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: bold;
+            transition: all 0.2s;
+            text-align: center;
+            color: white;
+        }
+        
+        .tool-btn.paths { background: #8B4513; }
+        .tool-btn.gentle { background: #32CD32; }
+        .tool-btn.thrill { background: #FF6347; }
+        .tool-btn.coaster { background: #8A2BE2; }
+        .tool-btn.facilities { background: #4169E1; }
+        .tool-btn.shops { background: #FF8C00; }
+        .tool-btn.scenery { background: #228B22; }
+        
+        .tool-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        .tool-btn.active {
+            outline: 3px solid #FFD700;
+            outline-offset: 2px;
+        }
+        
+        .tool-btn:focus-visible, .action-btn:focus-visible {
+            outline: 3px solid #FFD700;
+            outline-offset: 2px;
+        }
+        
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .action-btn {
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .build-btn {
+            background: #27ae60;
+            color: white;
+        }
+        
+        .clear-btn {
+            background: #e74c3c;
+            color: white;
+        }
+        
+        .action-btn:hover {
+            transform: scale(1.05);
+        }
+        
+        /* פארק אלמנטים */
+        .park-element {
+            position: absolute;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .park-element:hover {
+            transform: scale(1.1);
+            z-index: 10;
+        }
+        
+        .entrance {
+            width: 40px;
+            height: 60px;
+            background: linear-gradient(45deg, #FFD700, #FFA500);
+            border: 3px solid #FF4500;
+        }
+        
+        .path {
+            width: 20px;
+            height: 20px;
+            background: #D2B48C;
+            border: 1px solid #8B7355;
+            border-radius: 2px;
+        }
+        
+        .gentle-ride {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(45deg, #32CD32, #228B22);
+            border: 2px solid #006400;
+            border-radius: 50%;
+        }
+        
+        .thrill-ride {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(45deg, #FF6347, #DC143C);
+            border: 3px solid #8B0000;
+        }
+        
+        .coaster-track {
+            width: 20px;
+            height: 20px;
+            background: linear-gradient(45deg, #8A2BE2, #4B0082);
+            border: 1px solid #2F004F;
+        }
+        
+        .shop {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(45deg, #FF8C00, #FF7F00);
+            border: 2px solid #CC6600;
+            border-radius: 4px;
+        }
+        
+        .facility {
+            width: 50px;
+            height: 30px;
+            background: linear-gradient(45deg, #4169E1, #0000CD);
+            border: 2px solid #000080;
+        }
+        
+        .tree {
+            width: 30px;
+            height: 30px;
+            background: linear-gradient(45deg, #228B22, #006400);
+            border-radius: 50%;
+            border: 2px solid #003300;
+        }
+        
+        .log {
+            background: #8B4513;
+            border: 2px solid #654321;
+            padding: 5px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #2c3e50;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            transform: translateX(100%);
+            transition: transform 0.3s;
+            z-index: 1000;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .notification.error {
+            background: #e74c3c;
+        }
+        
+        .notification.success { background: #2ecc71; }
+        .notification.info { background: #3498db; }
+
+        @media (prefers-reduced-motion: reduce) {
+            * { transition: none !important; animation: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header" role="banner">
+            <h1>🎢 בונה פארק השעשועים 🎡</h1>
+            <p>בנה את פארק החלומות שלך צעד אחר צעד!</p>
+        </header>
+        
+        <main class="game-area" role="main">
+            <div class="park-grid" id="parkGrid" tabindex="0" role="application" aria-label="אזור הפארק - לחץ כדי לבנות">
+                <!-- הפארק ייבנה כאן -->
+            </div>
+            
+            <aside class="controls" role="complementary" aria-label="כלי בנייה וסטטיסטיקות">
+                <section class="stats" aria-label="סטטיסטיקות הפארק">
+                    <h3>📊 סטטיסטיקות הפארק</h3>
+                    <div class="stat-item">
+                        <span>💰 כסף:</span>
+                        <span id="money">$10,000</span>
+                    </div>
+                    <div class="stat-item">
+                        <span>👥 אורחים:</span>
+                        <span id="guests">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span>🎢 אטרקציות:</span>
+                        <span id="rides">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span>😊 שביעות רצון:</span>
+                        <span id="happiness">100%</span>
+                    </div>
+                    <div class="stat-item">
+                        <span>⭐ דירוג פארק:</span>
+                        <span id="rating">⭐⭐⭐</span>
+                    </div>
+                </section>
+                
+                <div class="tools">
+                    <div class="tool-section">
+                        <h4>🛤️ שבילים ותשתית</h4>
+                        <div class="tool-grid">
+                            <button type="button" class="tool-btn paths" data-tool="path" aria-pressed="false" title="שביל">שביל</button>
+                            <button type="button" class="tool-btn facilities" data-tool="entrance" aria-pressed="false" title="כניסה">כניסה</button>
+                        </div>
+                    </div>
+                    
+                    <div class="tool-section">
+                        <h4>🎠 אטרקציות רכות</h4>
+                        <div class="tool-grid">
+                            <button type="button" class="tool-btn gentle" data-tool="merry" aria-pressed="false" title="מרוסל">מרוסל</button>
+                            <button type="button" class="tool-btn gentle" data-tool="ferris" aria-pressed="false" title="גלגל ענק">גלגל ענק</button>
+                        </div>
+                    </div>
+                    
+                    <div class="tool-section">
+                        <h4>🎢 אטרקציות מותחות</h4>
+                        <div class="tool-grid">
+                            <button type="button" class="tool-btn thrill" data-tool="swing" aria-pressed="false" title="נדנדה">נדנדה</button>
+                            <button type="button" class="tool-btn thrill" data-tool="tower" aria-pressed="false" title="מגדל נפילה">מגדל נפילה</button>
+                        </div>
+                    </div>
+                    
+                    <div class="tool-section">
+                        <h4>🚀 רכבות הרים</h4>
+                        <div class="tool-grid">
+                            <button type="button" class="tool-btn coaster" data-tool="coaster" aria-pressed="false" title="רכבת הרים">רכבת הרים</button>
+                            <button type="button" class="tool-btn coaster" data-tool="track" aria-pressed="false" title="מסלול רכבת">מסלול</button>
+                        </div>
+                    </div>
+                    
+                    <div class="tool-section">
+                        <h4>🏪 חנויות ושירותים</h4>
+                        <div class="tool-grid">
+                            <button type="button" class="tool-btn shops" data-tool="food" aria-pressed="false" title="אוכל">אוכל</button>
+                            <button type="button" class="tool-btn shops" data-tool="drink" aria-pressed="false" title="משקאות">משקאות</button>
+                            <button type="button" class="tool-btn facilities" data-tool="toilet" aria-pressed="false" title="שירותים">שירותים</button>
+                            <button type="button" class="tool-btn facilities" data-tool="info" aria-pressed="false" title="מידע">מידע</button>
+                        </div>
+                    </div>
+                    
+                    <div class="tool-section">
+                        <h4>🌳 נוף וקישוט</h4>
+                        <div class="tool-grid">
+                            <button type="button" class="tool-btn scenery" data-tool="tree" aria-pressed="false" title="עץ">עץ</button>
+                            <button type="button" class="tool-btn scenery" data-tool="flower" aria-pressed="false" title="פרחים">פרחים</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="action-buttons">
+                    <button type="button" class="action-btn build-btn" onclick="simulateMonth()">⏭️ חודש קדימה</button>
+                    <button type="button" class="action-btn clear-btn" onclick="clearPark()">🗑️ נקה הכל</button>
+                </div>
+                
+                <div class="log" id="gameLog" role="log" aria-live="polite" aria-atomic="false">
+                    <strong>📝 יומן הפארק:</strong><br>
+                    ברוכים הבאים לבונה הפארק!<br>
+                    התחל עם בניית כניסה ושבילים.<br>
+                    בהצלחה! 🎢
+                </div>
+            </aside>
+        </main>
+    </div>
+    
+    <div class="notification" id="notification" role="status" aria-live="polite"></div>
+
+    <script>
+        let currentTool = null;
+        let parkElements = [];
+        let gameStats = {
+            money: 10000,
+            guests: 0,
+            rides: 0,
+            happiness: 100,
+            month: 1
+        };
+        
+        const costs = {
+            path: 50,
+            entrance: 0, // רק אחד חינם
+            merry: 800,
+            ferris: 1200,
+            swing: 1500,
+            tower: 2000,
+            coaster: 3000,
+            track: 200,
+            food: 400,
+            drink: 300,
+            toilet: 250,
+            info: 150,
+            tree: 30,
+            flower: 20
+        };
+        
+        const earnings = {
+            merry: 150,
+            ferris: 200,
+            swing: 250,
+            tower: 300,
+            coaster: 500,
+            food: 100,
+            drink: 80
+        };
+        
+        function initGame() {
+            const grid = document.getElementById('parkGrid');
+            
+            // יצירת כניסה אוטומטית
+            const entrance = document.createElement('div');
+            entrance.className = 'park-element entrance';
+            entrance.style.left = '20px';
+            entrance.style.bottom = '20px';
+            entrance.innerHTML = '🏰<br>כניסה';
+            entrance.onclick = () => showElementInfo('entrance', 'כניסה ראשית - כל האורחים נכנסים כאן!');
+            grid.appendChild(entrance);
+            
+            parkElements.push({
+                type: 'entrance',
+                x: 20,
+                y: 20,
+                element: entrance
+            });
+            
+            addToLog('🏰 כניסת הפארק נבנתה!');
+            updateStats();
+        }
+        
+        function selectTool(tool) {
+            currentTool = tool;
+            
+            // עדכון כפתורים
+            document.querySelectorAll('.tool-btn').forEach(btn => {
+                btn.classList.remove('active');
+                btn.setAttribute('aria-pressed', 'false');
+            });
+            const selected = document.querySelector(`[data-tool="${tool}"]`);
+            if (selected) {
+                selected.classList.add('active');
+                selected.setAttribute('aria-pressed', 'true');
+            }
+            
+            showNotification(`נבחר: ${getToolName(tool)}`, 'success');
+        }
+        
+        function getToolName(tool) {
+            const names = {
+                path: 'שביל ($50)',
+                entrance: 'כניסה נוספת',
+                merry: 'מרוסל ($800)',
+                ferris: 'גלגל ענק ($1,200)',
+                swing: 'נדנדה ($1,500)',
+                tower: 'מגדל נפילה ($2,000)',
+                coaster: 'רכבת הרים ($3,000)',
+                track: 'מסלול רכבת ($200)',
+                food: 'דוכן אוכל ($400)',
+                drink: 'דוכן משקאות ($300)',
+                toilet: 'שירותים ($250)',
+                info: 'דוכן מידע ($150)',
+                tree: 'עץ ($30)',
+                flower: 'פרחים ($20)'
+            };
+            return names[tool] || tool;
+        }
+        
+        function placeTool(event) {
+            if (!currentTool) {
+                showNotification('בחר כלי קודם!', 'error');
+                return;
+            }
+            
+            const rect = event.currentTarget.getBoundingClientRect();
+            const x = event.clientX - rect.left;
+            const y = rect.bottom - event.clientY;
+            const gridSize = 20;
+            const snappedX = Math.round(x / gridSize) * gridSize;
+            const snappedY = Math.round(y / gridSize) * gridSize;
+            
+            // בדיקת עלות
+            const cost = costs[currentTool];
+            if (cost > gameStats.money) {
+                showNotification('אין מספיק כסף!', 'error');
+                return;
+            }
+            
+            // בדיקת כניסה כפולה
+            if (currentTool === 'entrance' && parkElements.some(el => el.type === 'entrance')) {
+                showNotification('יש כבר כניסה!', 'error');
+                return;
+            }
+            
+            createParkElement(currentTool, snappedX, snappedY);
+            gameStats.money -= cost;
+            
+            if (["merry", "ferris", "swing", "tower", "coaster"].includes(currentTool)) {
+                gameStats.rides++;
+            }
+            
+            updateStats();
+            addToLog(`נבנה: ${getToolName(currentTool)} במיקום (${Math.round(snappedX)}, ${Math.round(snappedY)})`);
+        }
+        
+        function createParkElement(type, x, y) {
+            const grid = document.getElementById('parkGrid');
+            const element = document.createElement('div');
+            element.className = `park-element ${getElementClass(type)}`;
+            element.style.left = x + 'px';
+            element.style.bottom = y + 'px';
+            element.innerHTML = getElementContent(type);
+            element.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (e.shiftKey) {
+                    removeElement(type, element);
+                    return;
+                }
+                showElementInfo(type, getElementDescription(type));
+            });
+            
+            grid.appendChild(element);
+            
+            parkElements.push({
+                type: type,
+                x: x,
+                y: y,
+                element: element
+            });
+        }
+
+        function removeElement(type, elementNode) {
+            const idx = parkElements.findIndex(el => el.element === elementNode);
+            if (idx !== -1) {
+                const removed = parkElements[idx];
+                parkElements.splice(idx, 1);
+                if (elementNode && elementNode.remove) elementNode.remove();
+                const refund = Math.round(((costs[type] || 0) * 0.5));
+                gameStats.money += refund;
+                if (["merry", "ferris", "swing", "tower", "coaster"].includes(type) && gameStats.rides > 0) {
+                    gameStats.rides--;
+                }
+                updateStats();
+                addToLog(`הוסר: ${getToolName(type)} (החזר $${refund})`);
+                showNotification('האלמנט הוסר (החזר 50%)', 'info');
+            }
+        }
+        
+        function getElementClass(type) {
+            const classes = {
+                path: 'path',
+                entrance: 'entrance',
+                merry: 'gentle-ride',
+                ferris: 'gentle-ride',
+                swing: 'thrill-ride',
+                tower: 'thrill-ride',
+                coaster: 'thrill-ride',
+                track: 'coaster-track',
+                food: 'shop',
+                drink: 'shop',
+                toilet: 'facility',
+                info: 'facility',
+                tree: 'tree',
+                flower: 'tree'
+            };
+            return classes[type] || 'park-element';
+        }
+        
+        function getElementContent(type) {
+            const content = {
+                path: '🛤️',
+                entrance: '🏰<br>כניסה',
+                merry: '🎠<br>מרוסל',
+                ferris: '🎡<br>גלגל ענק',
+                swing: '🎢<br>נדנדה',
+                tower: '🗼<br>מגדל',
+                coaster: '🚀<br>רכבת',
+                track: '=',
+                food: '🍔<br>אוכל',
+                drink: '🥤<br>משקה',
+                toilet: '🚻<br>שירותים',
+                info: 'ℹ️<br>מידע',
+                tree: '🌳',
+                flower: '🌸'
+            };
+            return content[type] || '❓';
+        }
+        
+        function getElementDescription(type) {
+            const descriptions = {
+                entrance: 'כניסת הפארק - כל האורחים מתחילים כאן',
+                path: 'שביל - מחבר בין אטרקציות',
+                merry: 'מרוסל - אטרקציה רכה למשפחות',
+                ferris: 'גלגל ענק - נוף מהמם מלמעלה',
+                swing: 'נדנדה מרגשת - לאוהבי ריגושים',
+                tower: 'מגדל נפילה - הכי מפחיד!',
+                coaster: 'רכבת הרים - האטרקציה המרכזית',
+                track: 'מסלול רכבת - חלק ממסלול גדול',
+                food: 'דוכן אוכל - האורחים צריכים לאכול',
+                drink: 'דוכן משקאות - משקה מרענן',
+                toilet: 'שירותים - הכרח בכל פארק',
+                info: 'דוכן מידע - עוזר לאורחים',
+                tree: 'עץ - יפה את הפארק',
+                flower: 'פרחים - צבע ויופי'
+            };
+            return descriptions[type] || 'אלמנט בפארק';
+        }
+        
+        function showElementInfo(type, description) {
+            showNotification(`${getToolName(type)}: ${description}`, 'info');
+        }
+        
+        function simulateMonth() {
+            gameStats.month++;
+            
+            // חישוב הכנסות מאטרקציות
+            let monthlyEarnings = 0;
+            let newGuests = 0;
+            
+            parkElements.forEach(element => {
+                if (earnings[element.type]) {
+                    const earning = earnings[element.type] * Math.random() * 2;
+                    monthlyEarnings += earning;
+                    newGuests += Math.floor(Math.random() * 20) + 5;
+                }
+            });
+            
+            // בונוס עבור מגוון אטרקציות
+            const rideTypes = new Set(parkElements.filter(el => earnings[el.type]).map(el => el.type));
+            const varietyBonus = rideTypes.size * 50;
+            monthlyEarnings += varietyBonus;
+            
+            // בונוס עבור שירותים
+            const hasToilets = parkElements.some(el => el.type === 'toilet');
+            const hasFood = parkElements.some(el => el.type === 'food' || el.type === 'drink');
+            
+            if (hasToilets) monthlyEarnings *= 1.1;
+            if (hasFood) monthlyEarnings *= 1.15;
+            
+            // עדכון סטטיסטיקות
+            gameStats.money += Math.round(monthlyEarnings);
+            gameStats.guests += newGuests;
+            
+            // עדכון שביעות רצון
+            let satisfaction = 80;
+            if (hasToilets) satisfaction += 10;
+            if (hasFood) satisfaction += 15;
+            if (rideTypes.size >= 3) satisfaction += 10;
+            if (parkElements.some(el => el.type === 'tree' || el.type === 'flower')) satisfaction += 5;
+            
+            gameStats.happiness = Math.min(100, satisfaction);
+            
+            updateStats();
+            
+            addToLog(`📅 חודש ${gameStats.month}: הכנסה $${Math.round(monthlyEarnings)}, ${newGuests} אורחים חדשים`);
+            
+            if (gameStats.guests > 100) {
+                showNotification('🎉 מעל 100 אורחים! הפארק מצליח!', 'success');
+            }
+        }
+        
+        function updateStats() {
+            document.getElementById('money').textContent = `$${gameStats.money.toLocaleString()}`;
+            document.getElementById('guests').textContent = gameStats.guests.toLocaleString();
+            document.getElementById('rides').textContent = gameStats.rides;
+            document.getElementById('happiness').textContent = `${gameStats.happiness}%`;
+            
+            // דירוג פארק
+            let rating = '⭐';
+            if (gameStats.guests > 50) rating = '⭐⭐';
+            if (gameStats.guests > 150) rating = '⭐⭐⭐';
+            if (gameStats.guests > 300) rating = '⭐⭐⭐⭐';
+            if (gameStats.guests > 500) rating = '⭐⭐⭐⭐⭐';
+            
+            document.getElementById('rating').textContent = rating;
+        }
+        
+        function clearPark() {
+            if (confirm('האם אתה בטוח שרוצה לנקות את הפארק?')) {
+                parkElements.forEach(element => {
+                    if (element.element) element.element.remove();
+                });
+                parkElements = [];
+                gameStats = { money: 10000, guests: 0, rides: 0, happiness: 100, month: 1 };
+                document.getElementById('gameLog').innerHTML = '<strong>📝 יומן הפארק:</strong><br>הפארק נוקה! התחל מחדש.<br>';
+                initGame();
+                showNotification('הפארק נוקה בהצלחה!', 'success');
+            }
+        }
+        
+        function addToLog(message) {
+            const log = document.getElementById('gameLog');
+            log.innerHTML += message + '<br>';
+            log.scrollTop = log.scrollHeight;
+        }
+        
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification show ${type}`;
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+        
+        // אירועים
+        document.getElementById('parkGrid').addEventListener('click', placeTool);
+        
+        document.querySelectorAll('.tool-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                selectTool(btn.dataset.tool);
+            });
+        });
+        
+        // התחלת המשחק
+        initGame();
+        showNotification('ברוכים הבאים לבונה הפארק! בחר כלי ולחץ בפארק לבנייה', 'success');
+    </script>
+</body>
+</html>
